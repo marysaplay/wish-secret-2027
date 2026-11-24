@@ -1,0 +1,44 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - "build/**"
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
+  errors:
+    # Предотвращаем случайное зависание Future без await
+    unawaited_futures: warning
+    # Контролируем закрытие стримов и подписок
+    cancel_subscriptions: error
+    close_sinks: error
+
+linter:
+  rules:
+    # Производительность и оптимизация UI
+    prefer_const_constructors: true
+    prefer_const_constructors_in_immutables: true
+    prefer_const_declarations: true
+    prefer_const_literals_to_create_immutables: true
+    avoid_unnecessary_containers: true
+    sized_box_for_whitespace: true
+
+    # Безопасность и управление ресурсами
+    unawaited_futures: true
+    cancel_subscriptions: true
+    close_sinks: true
+    use_build_context_synchronously: true
+
+    # Чистота и читаемость кода
+    prefer_single_quotes: true
+    prefer_final_fields: true
+    prefer_final_locals: true
+    always_declare_return_types: true
+    avoid_print: true
+    sort_child_properties_last: true
+    directives_ordering: true

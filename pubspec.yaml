@@ -1,0 +1,85 @@
+name: wish_secret_2027
+description: "Секрет Желаний: Твоя карта желаний 2027 — игра в жанре Merge & Decorate"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  flame: ^1.21.0
+  flame_audio: ^2.10.5
+
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.2
+
+  flutter_screenutil: ^5.9.3
+  flutter_svg: ^2.0.10+1
+  google_fonts: ^6.2.1
+  scratcher: ^2.5.0
+  confetti: ^0.8.0
+
+  audioplayers: ^6.1.0
+  audio_session: ^0.1.21
+
+  image_picker: ^1.1.2
+  image_cropper: ^8.0.2
+  share_plus: ^10.1.2
+  gal: ^2.3.0
+  path_provider: ^2.1.5
+
+  flutter_local_notifications: ^18.0.1
+  timezone: any
+  flutter_timezone: any
+
+  shared_preferences: ^2.3.3
+  flutter_secure_storage: ^9.2.2
+  supabase_flutter: ^2.8.1
+  uuid: ^4.5.1
+
+  vkid_flutter_sdk: any
+  flutter_rustore_pay: any
+  yandex_mobileads: any
+  app_links: any
+
+  purchases_flutter: any
+  applovin_max: any
+
+  intl: any
+  url_launcher: ^6.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.1
+  image: ^4.13.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/branding/app_icon_ny.png"
+  remove_alpha_ios: true
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/audio/music/
+    - assets/audio/sfx/
+    - assets/data/
+    - assets/images/boards/
+    - assets/images/branding/
+    - assets/images/frames/
+    - assets/images/merge_items/
+    - assets/images/stickers/
+    - assets/ui/hud/
+    - assets/ui/nav/
+    - assets/ui/settings/
+    - assets/ui/shop/
+    - assets/ui/zodiac/

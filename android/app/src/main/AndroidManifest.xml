@@ -1,0 +1,103 @@
+<manifest xmlns:android="http://android.com">
+
+    <!-- Интернет и состояние сети (Supabase, РСЯ, VK ID, RuStore Pay) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Тактильная вибрация при слиянии предметов -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Доступ к галерее для загрузки личных фото и сохранения обоев 9:16 -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+
+    <!-- Ежедневные пуш-уведомления (10:00 Голос Звезд / 12:00 Карта дня) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <!-- Запросы видимости пакетов (VK, RuStore, галерея, браузер) для Android 11+ -->
+    <queries>
+        <package android:name="com.vkontakte.android" />
+        <package android:name="ru.vk.store" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
+    <application
+        android:label="Секрет Желаний 2027"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="false">
+
+        <!-- Конфигурация VK ID SDK (заменить на боевые данные приложения ВК) -->
+        <meta-data
+            android:name="VKIDClientID"
+            android:value="YOUR_VK_APP_ID" />
+        <meta-data
+            android:name="VKIDClientSecret"
+            android:value="YOUR_VK_CLIENT_SECRET" />
+        <meta-data
+            android:name="VKIDRedirectHost"
+            android:value="vk.com" />
+        <meta-data
+            android:name="VKIDRedirectScheme"
+            android:value="vkYOUR_VK_APP_ID" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize">
+
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+
+            <!-- Точка запуска приложения -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Обработка диплинков (Тайный Санта, рефералы, возврат из RuStore Pay) -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="wishsecret" />
+            </intent-filter>
+        </activity>
+
+        <!-- Экран обрезки фотографий (image_cropper) -->
+        <activity
+            android:name="com.yalantis.ucrop.UCropActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar" />
+
+        <!-- Ресиверы для восстановления расписания пушей 10:00 / 12:00 после перезагрузки -->
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+    </application>
+</manifest>
