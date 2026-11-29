@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/gestures.dart';
+import '../../../core/layout/safe_zone_calculator.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/safe_asset_image.dart';
@@ -11,6 +12,7 @@ import '../../../platform_adapters/platform_service.dart';
 import '../../../services/audio_service.dart';
 import '../../../services/storage_service.dart';
 import '../game/merge_flame_game.dart';
+import '../../../core/season/season_manager.dart';
 
 class MergeOrderModel {
   final String id;
@@ -176,9 +178,16 @@ class _MergeScreenState extends State<MergeScreen> {
     setState(() {
       final idx = _orders.indexWhere((o) => o.id == order.id);
       if (idx != -1) {
-        final nextChain = order.chain == MergeChainType.idea
-            ? MergeChainType.resource
-            : MergeChainType.idea;
+        final availableChains = [
+          MergeChainType.idea,
+          MergeChainType.resource,
+          if (SeasonManager().isNewYearActive()) MergeChainType.holiday,
+        ];
+        final currentChainIdx = availableChains.indexOf(order.chain);
+        final nextChain = currentChainIdx == -1
+            ? availableChains.first
+            : availableChains[(currentChainIdx + 1) % availableChains.length];
+
         _orders[idx] = MergeOrderModel(
           id: 'ord_${DateTime.now().millisecondsSinceEpoch}',
           chain: nextChain,
@@ -349,10 +358,13 @@ class _MergeScreenState extends State<MergeScreen> {
             fit: BoxFit.cover,
           ),
           SafeArea(
+            bottom: false,
             child: Padding(
               padding: EdgeInsets.only(
                 top: platformInsets.top + 8,
-                bottom: 12,
+                bottom:
+                    SafeZoneCalculator.getEffectiveSafeInsets(context).bottom +
+                        12,
               ),
               child: Column(
                 children: [

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -9,6 +10,7 @@ import 'core/season/season_manager.dart';
 import 'core/theme/app_theme.dart';
 import 'features/social_events/secret_santa/santa_scheduler.dart';
 import 'services/ad_lifecycle_observer.dart';
+import 'services/audio_service.dart';
 import 'services/backend_service.dart';
 
 class WishSecretApp extends StatefulWidget {
@@ -119,11 +121,30 @@ class _WishSecretAppState extends State<WishSecretApp> {
               maxScaleFactor: 1.15,
             );
 
-            return MediaQuery(
-              data: mediaQuery.copyWith(textScaler: clampedScaler),
-              child: ResponsiveWrapper(
-                maxGameWidth: 500.0,
-                child: widget ?? const SizedBox.shrink(),
+            // Защита от обрезания нижней панели в мобильном Safari на iPhone
+            final bool isIOSSafari =
+                kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+            final double safeBottom = isIOSSafari
+                ? (mediaQuery.padding.bottom < 16.0
+                    ? 16.0
+                    : mediaQuery.padding.bottom)
+                : mediaQuery.padding.bottom;
+
+            return Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (_) => AudioService().onUserInteraction(),
+              child: MediaQuery(
+                data: mediaQuery.copyWith(
+                  textScaler: clampedScaler,
+                  padding: mediaQuery.padding.copyWith(bottom: safeBottom),
+                  viewPadding: mediaQuery.viewPadding.copyWith(
+                    bottom: safeBottom,
+                  ),
+                ),
+                child: ResponsiveWrapper(
+                  maxGameWidth: 500.0,
+                  child: widget ?? const SizedBox.shrink(),
+                ),
               ),
             );
           },

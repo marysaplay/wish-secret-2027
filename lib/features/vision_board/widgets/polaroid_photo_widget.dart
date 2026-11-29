@@ -1,10 +1,10 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../services/audio_service.dart';
+import '../../../core/widgets/safe_asset_image.dart';
 
 enum PhotoColorPreset {
   natural('Оригинал'),
@@ -128,14 +128,28 @@ class _PolaroidPhotoWidgetState extends State<PolaroidPhotoWidget> {
   double _baseRotation = 0.0;
 
   Widget _buildRawPhoto() {
-    if (kIsWeb && widget.webImageBytes != null) {
-      return Image.memory(widget.webImageBytes!, fit: BoxFit.cover);
+    if (widget.webImageBytes != null && widget.webImageBytes!.isNotEmpty) {
+      return Image.memory(
+        widget.webImageBytes!,
+        fit: BoxFit.cover,
+        cacheWidth: 600,
+        gaplessPlayback: true,
+        errorBuilder: (_, __, ___) => _buildEmptyPlaceholder(),
+      );
     }
-    if (!kIsWeb &&
-        widget.localImagePath != null &&
-        widget.localImagePath!.isNotEmpty) {
-      return Image.file(File(widget.localImagePath!), fit: BoxFit.cover);
+    if (widget.localImagePath != null && widget.localImagePath!.isNotEmpty) {
+      return Image.network(
+        widget.localImagePath!,
+        fit: BoxFit.cover,
+        cacheWidth: 600,
+        gaplessPlayback: true,
+        errorBuilder: (_, __, ___) => _buildEmptyPlaceholder(),
+      );
     }
+    return _buildEmptyPlaceholder();
+  }
+
+  Widget _buildEmptyPlaceholder() {
     return Container(
       color: const Color(0xFFEDE4D8),
       child: const Icon(Icons.photo_camera_outlined, color: Color(0xFFB89225)),
@@ -306,12 +320,13 @@ class _PolaroidPhotoWidgetState extends State<PolaroidPhotoWidget> {
                       ),
                     ),
 
-                    // 2. Рамка .webp поверх снимка (заглушка рисуется только при отсутствии файла)
+                                        // 2. Рамка .webp поверх снимка (заглушка рисуется только при отсутствии файла)
                     Positioned.fill(
                       child: IgnorePointer(
                         child: Image.asset(
                           widget.frameAssetPath,
                           fit: BoxFit.fill,
+                          cacheWidth: 500,
                           errorBuilder: (_, __, ___) => _buildFallbackFrame(),
                         ),
                       ),

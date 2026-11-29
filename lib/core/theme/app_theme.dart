@@ -98,6 +98,28 @@ class AppTheme {
           borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
         ),
       ),
+
+      // Компактные плавающие уведомления (SnackBar) без растягивания во всю ширину
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: darkEspresso.withValues(alpha: 0.94),
+        elevation: 6,
+        width: 340.w,
+        insetPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16.r),
+          side: BorderSide(
+            color: matteGold.withValues(alpha: 0.45),
+            width: 1.0,
+          ),
+        ),
+        contentTextStyle: GoogleFonts.inter(
+          fontSize: 13.sp,
+          fontWeight: FontWeight.w500,
+          color: Colors.white,
+          height: 1.3,
+        ),
+      ),
     );
   }
 

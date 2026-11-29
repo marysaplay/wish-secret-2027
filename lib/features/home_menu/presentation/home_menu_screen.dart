@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -53,9 +54,27 @@ class _HomeMenuScreenState extends State<HomeMenuScreen>
     _refreshState();
 
     // Проверяем после отрисовки экрана, нужно ли показать ежедневный анонс «Тайного Санты»
+    // и параллельно в фоне прогреваем кэш самых тяжёлых рамок и фонов доски
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _precacheBoardAssets();
       _checkSantaDailyBanner();
     });
+  }
+
+  void _precacheBoardAssets() {
+    if (!mounted) return;
+    const paths = [
+      'assets/images/frames/frame_ny_wax.webp',
+      'assets/images/frames/frame_ny_pine.webp',
+      'assets/images/frames/frame_prem_cashmere.webp',
+      'assets/images/frames/frame_ny_lights.webp',
+      'assets/images/frames/frame_ny_frost.webp',
+      AppAssets.boardBaseLinen,
+      AppAssets.boardNyEmerald,
+    ];
+    for (final path in paths) {
+      precacheImage(AssetImage(path), context).catchError((_) {});
+    }
   }
 
   void _refreshState() {
@@ -100,22 +119,32 @@ class _HomeMenuScreenState extends State<HomeMenuScreen>
     }
   }
 
+  /// Неблокирующий запуск звука и музыки, чтобы iOS Safari / WKWebView не тормозил переход
+  void _triggerAudioSafe(String sfxPath) {
+    unawaited(() async {
+      try {
+        await AudioService().startBgm();
+        await AudioService().playSfx(sfxPath);
+      } catch (e) {
+        debugPrint('HomeMenu audio warning: $e');
+      }
+    }());
+  }
+
   @override
   void dispose() {
     _pulseController.dispose();
     super.dispose();
   }
 
-  void _onTapDailyCard() async {
-    await AudioService().startBgm();
-    await AudioService().playSfx('sfx/sfx_tap.mp3');
+  void _onTapDailyCard() {
+    _triggerAudioSafe('sfx/sfx_tap.mp3');
     if (!mounted) return;
     AppRouter.openDailyRitual(initialTab: 0); // Вкладка «Карта дня»
   }
 
   void _onTapZodiac() async {
-    await AudioService().startBgm();
-    await AudioService().playSfx('sfx/sfx_tap.mp3');
+    _triggerAudioSafe('sfx/sfx_tap.mp3');
     if (!mounted) return;
 
     // Если дата рождения еще не введена — открываем онбординг выбора даты
@@ -126,7 +155,7 @@ class _HomeMenuScreenState extends State<HomeMenuScreen>
         backgroundColor: Colors.transparent,
         builder: (_) => const BirthDateDialog(),
       );
-      if (selected != null) {
+      if (selected != null && mounted) {
         _refreshState();
         AppRouter.openDailyRitual(initialTab: 1);
       }
@@ -137,8 +166,7 @@ class _HomeMenuScreenState extends State<HomeMenuScreen>
   }
 
   void _openSettings() async {
-    await AudioService().startBgm();
-    await AudioService().playSfx('sfx/sfx_tap.mp3');
+    _triggerAudioSafe('sfx/sfx_tap.mp3');
     if (!mounted) return;
 
     await showModalBottomSheet(
@@ -147,12 +175,13 @@ class _HomeMenuScreenState extends State<HomeMenuScreen>
       backgroundColor: Colors.transparent,
       builder: (_) => const SettingsBottomSheet(),
     );
-    _refreshState();
+    if (mounted) {
+      _refreshState();
+    }
   }
 
-  void _enterGame() async {
-    await AudioService().startBgm();
-    await AudioService().playSfx('sfx/sfx_merge.mp3');
+  void _enterGame() {
+    _triggerAudioSafe('sfx/sfx_merge.mp3');
     if (!mounted) return;
     context.go('/board');
   }

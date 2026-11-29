@@ -8,6 +8,7 @@ class SafeAssetImage extends StatelessWidget {
   final double? height;
   final BoxFit fit;
   final WidgetBuilder? fallbackBuilder;
+  final int? cacheWidth;
 
   const SafeAssetImage(
     this.assetPath, {
@@ -16,7 +17,19 @@ class SafeAssetImage extends StatelessWidget {
     this.height,
     this.fit = BoxFit.contain,
     this.fallbackBuilder,
+    this.cacheWidth,
   });
+
+  int? _resolveCacheWidth() {
+    if (cacheWidth != null) return cacheWidth;
+    if (assetPath.contains('/boards/') || assetPath.contains('splash_bg')) {
+      return 960;
+    }
+    if (width != null && width!.isFinite && width! > 0) {
+      return (width! * 2.5).round().clamp(120, 600);
+    }
+    return 420;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +38,8 @@ class SafeAssetImage extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
+      cacheWidth: _resolveCacheWidth(),
+      gaplessPlayback: true,
       errorBuilder: (context, error, stackTrace) {
         if (fallbackBuilder != null) {
           return fallbackBuilder!(context);

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import '../../../core/layout/safe_zone_calculator.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -204,28 +205,43 @@ class _VisionBoardScreenState extends State<VisionBoardScreen> {
     }
   }
 
-  /// Загрузка личного фото с проверкой лимита слотов (_storage.maxPhotoSlots)
+    /// Загрузка личного фото с проверкой лимита слотов (_storage.maxPhotoSlots)
   Future<void> _onAddPersonalPhoto() async {
     if (_isDeleteMode) {
       setState(() => _isDeleteMode = false);
     }
-    await AudioService().playSfx('sfx/sfx_tap.mp3');
 
     if (_userPhotos.length >= _storage.maxPhotoSlots) {
+      AudioService().playSfx('sfx/sfx_tap.mp3');
       if (!mounted) return;
       _showPhotoLimitPaywall();
       return;
     }
 
-    final XFile? picked = await _picker.pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1200,
-      imageQuality: 88,
-    );
+    // Без await перед pickImage — иначе iOS Safari блокирует/сбрасывает выбор файла
+    AudioService().playSfx('sfx/sfx_tap.mp3');
+
+    final XFile? picked;
+    try {
+      picked = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1200,
+        maxHeight: 1200,
+        imageQuality: 85,
+      );
+    } catch (_) {
+      return;
+    }
     if (picked == null) return;
 
-    String? finalPath = picked.path;
-    Uint8List? finalBytes = await picked.readAsBytes();
+    String? finalPath = kIsWeb ? null : picked.path;
+    Uint8List? finalBytes;
+    try {
+      finalBytes = await picked.readAsBytes();
+    } catch (_) {
+      return;
+    }
+    if (finalBytes.isEmpty) return;
 
     if (!kIsWeb) {
       try {
@@ -253,7 +269,7 @@ class _VisionBoardScreenState extends State<VisionBoardScreen> {
       } catch (_) {}
     }
 
-    await AudioService().playSfx('sfx/sfx_polaroid.mp3');
+    AudioService().playSfx('sfx/sfx_polaroid.mp3');
     final bool isNy = SeasonManager().isNewYearActive();
 
     if (!mounted) return;
@@ -271,8 +287,10 @@ class _VisionBoardScreenState extends State<VisionBoardScreen> {
           rotation: (_userPhotos.length.isEven) ? -0.04 : 0.04,
         ),
       );
+      _syncBoardSessionState();
     });
   }
+
 
   /// Мягкий пейволл при достижении лимита личных фото
   void _showPhotoLimitPaywall() {
@@ -1930,6 +1948,8 @@ class _VisionBoardScreenState extends State<VisionBoardScreen> {
       _storage.getString('user_zodiac_key'),
     );
     final santaPhase = SeasonManager().getSecretSantaPhase();
+    final double effectiveBottom =
+        SafeZoneCalculator.getEffectiveSafeInsets(context).bottom;
 
     return Scaffold(
       body: LayoutBuilder(
@@ -2285,7 +2305,9 @@ class _VisionBoardScreenState extends State<VisionBoardScreen> {
               // 5. ПЛАВАЮЩИЕ КНОПКИ ДЕЙСТВИЙ (Корзина + Фоны + Шаблоны + Фото + Камера)
               Positioned(
                 right: 14,
-                bottom: MediaQuery.of(context).padding.bottom + 78,
+                bottom:
+                    SafeZoneCalculator.getEffectiveSafeInsets(context).bottom +
+                        78,
                 child: Column(
                   children: [
                     // Корзина
@@ -2423,7 +2445,9 @@ class _VisionBoardScreenState extends State<VisionBoardScreen> {
               Positioned(
                 left: 14,
                 right: 14,
-                bottom: MediaQuery.of(context).padding.bottom + 12,
+                bottom:
+                    SafeZoneCalculator.getEffectiveSafeInsets(context).bottom +
+                        12,
                 child: AppTheme.buildGlassCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 6,

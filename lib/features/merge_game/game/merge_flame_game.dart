@@ -376,6 +376,27 @@ class MergeFlameGame extends FlameGame {
       return;
     }
 
+    // 2б. Объединение двух предметов максимального (6-го) уровня -> превращаются в +25 Звёздной пыли ✨
+    if (!draggedData.isGenerator &&
+        !targetData.isGenerator &&
+        !draggedData.isBubble &&
+        !targetData.isBubble &&
+        draggedData.chain == targetData.chain &&
+        draggedData.level == 6 &&
+        targetData.level == 6) {
+      _removeItem(draggedData);
+      _removeItem(targetData);
+
+      await StorageService().addStardust(25);
+      onResourcesChanged();
+      await AudioService().playSfx('sfx/sfx_merge.mp3');
+      AudioService().triggerMediumHaptic();
+      _spawnSparkles(cellCenter(targetRow, targetCol), count: 28);
+
+      onGridUpdated();
+      return;
+    }
+
     // 3. Обмен местами, если предметы разные
     final oldRow = draggedData.row;
     final oldCol = draggedData.col;

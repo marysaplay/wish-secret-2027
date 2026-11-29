@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../platform_adapters/platform_service.dart';
@@ -10,17 +11,28 @@ class SafeZoneCalculator {
   // Минимальные безопасные отступы для устройств с Dynamic Island (iPhone 16–17)
   static const double _minDynamicIslandTop = 54.0;
   static const double _minBottomIndicator = 20.0;
+  // Запас для нижней панели браузера Safari / WebView внутри ВК на iOS
+  static const double _minIosWebBottom = 38.0;
 
   /// Возвращает итоговые безопасные отступы экрана с учетом:
   /// 1. Системных вырезов (iPhone 13–17, Android cutouts)
-  /// 2. Верхней шторки мини-приложения ВКонтакте (VKWebAppGetInsets)
+  /// 2. Верхней и нижней шторки мини-приложения ВКонтакте (VKWebAppGetInsets)
+  /// 3. Нижней панели Safari в мобильном Web на iOS
   static EdgeInsets getEffectiveSafeInsets(BuildContext context) {
     final mediaPadding = MediaQuery.paddingOf(context);
     final platformInsets = PlatformService.instance.getPlatformInsets();
 
     // Суммируем верхний отступ ОС и отступ шторки ВК
     final double totalTop = mediaPadding.top + platformInsets.top;
-    final double totalBottom = max(mediaPadding.bottom, platformInsets.bottom);
+    double totalBottom = max(mediaPadding.bottom, platformInsets.bottom);
+
+    // В iOS Safari / ВК WebView mediaPadding.bottom часто равен 0,
+    // хотя нижняя панель браузера перекрывает нижнюю часть viewport
+    if (kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.iOS &&
+        totalBottom < _minIosWebBottom) {
+      totalBottom = _minIosWebBottom;
+    }
 
     return EdgeInsets.only(
       top: totalTop,

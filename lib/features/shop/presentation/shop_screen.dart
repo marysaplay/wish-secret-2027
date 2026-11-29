@@ -21,7 +21,34 @@ class _ShopScreenState extends State<ShopScreen> {
   final StorageService _storage = StorageService();
   bool _isPurchasing = false;
 
-  /// Покупка коллекционного набора «Эстетика Баланса 2027» (399 ₽)
+  /// Определяем, запущена ли игра внутри ВКонтакте (VK Mini Apps / Игры ВК)
+  bool get _isVkPlatform {
+    final params = Uri.base.queryParameters;
+    final fragment = Uri.base.fragment;
+    return params.containsKey('vk_api_id') ||
+        params.containsKey('vk_platform') ||
+        params.containsKey('vk_user_id') ||
+        fragment.contains('vk_api_id=') ||
+        fragment.contains('vk_user_id=');
+  }
+
+  /// Форматирует цену: в голосах для ВКонтакте (1 голос = 7 ₽), в рублях для остальных платформ
+  String _formatPrice({required int rubPrice, required int vkVotes}) {
+    if (!_isVkPlatform) return '$rubPrice ₽';
+    final int mod10 = vkVotes % 10;
+    final int mod100 = vkVotes % 100;
+    String word = 'голосов';
+    if (mod100 < 11 || mod100 > 14) {
+      if (mod10 == 1) {
+        word = 'голос';
+      } else if (mod10 >= 2 && mod10 <= 4) {
+        word = 'голоса';
+      }
+    }
+    return '$vkVotes $word';
+  }
+
+  /// Покупка коллекционного набора «Эстетика Баланса 2027» (399 ₽ / 57 голосов)
   Future<void> _buyPremiumBalanceSet() async {
     if (_storage.hasPremiumBalanceSet || _isPurchasing) return;
     setState(() => _isPurchasing = true);
@@ -184,7 +211,7 @@ class _ShopScreenState extends State<ShopScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // ФЛАГМАНСКИЙ БАННЕР: Премиум-сет «Эстетика Баланса 2027» (399 ₽)
+                      // ФЛАГМАНСКИЙ БАННЕР: Премиум-сет «Эстетика Баланса 2027» (399 ₽ / 57 голосов)
                       _buildPremiumBalanceBanner(hasPremiumSet),
                       const SizedBox(height: 16),
 
@@ -235,7 +262,7 @@ class _ShopScreenState extends State<ShopScreen> {
                         title: 'Пакет «6 личных фото»',
                         description:
                             'До 6 фото на доске • 2 переделки • +60 энергии ⚡',
-                        priceText: '79 ₽',
+                        priceText: _formatPrice(rubPrice: 79, vkVotes: 11),
                         isOwned: _storage.maxPhotoSlots >= 6,
                         onBuy: () => _buyPhotoPackage(
                           productId: 'photo_pack_6_79',
@@ -252,7 +279,7 @@ class _ShopScreenState extends State<ShopScreen> {
                         title: 'Пакет «9 личных фото»',
                         description:
                             'До 9 фото • 5 переделок • Формат «Без рамки» и зимние рамки + 120 энергии ⚡',
-                        priceText: '129 ₽',
+                        priceText: _formatPrice(rubPrice: 129, vkVotes: 18),
                         badgeText: 'ПОПУЛЯРНЫЙ',
                         isOwned: _storage.maxPhotoSlots >= 9,
                         onBuy: () => _buyPhotoPackage(
@@ -270,7 +297,7 @@ class _ShopScreenState extends State<ShopScreen> {
                         title: 'Пакет «12 личных фото»',
                         description:
                             'Максимум 12 фото • 10 переделок • Формат «Без рамки», снятие логотипа при экспорте + 200 энергии ⚡',
-                        priceText: '199 ₽',
+                        priceText: _formatPrice(rubPrice: 199, vkVotes: 28),
                         badgeText: 'ХИТ',
                         isOwned: _storage.maxPhotoSlots >= 12,
                         onBuy: () => _buyPhotoPackage(
@@ -298,7 +325,7 @@ class _ShopScreenState extends State<ShopScreen> {
                           title: 'Сезонный пропуск (21 день)',
                           description:
                               'Ежедневные кристаллы, рамка с гирляндой и фон «Изумрудный бархат»',
-                          priceText: '599 ₽',
+                          priceText: _formatPrice(rubPrice: 599, vkVotes: 85),
                           badgeText: 'ДО 14 ЯНВ',
                           isOwned: _storage.getBool('ny_season_pass_owned'),
                           onBuy: () async {
@@ -326,8 +353,10 @@ class _ShopScreenState extends State<ShopScreen> {
     );
   }
 
-  /// Карточка флагманского набора «Эстетика Баланса 2027» (399 ₽)
+  /// Карточка флагманского набора «Эстетика Баланса 2027» (399 ₽ / 57 голосов)
   Widget _buildPremiumBalanceBanner(bool isOwned) {
+    final String priceLabel = _formatPrice(rubPrice: 399, vkVotes: 55);
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -435,7 +464,7 @@ class _ShopScreenState extends State<ShopScreen> {
                 child: Text(
                   isOwned
                       ? 'Коллекция уже в твоей шкатулке ✓'
-                      : 'Открыть навсегда за 399 ₽ ✨',
+                      : 'Открыть навсегда за $priceLabel ✨',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,

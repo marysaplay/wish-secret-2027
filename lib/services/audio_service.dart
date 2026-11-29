@@ -30,6 +30,10 @@ class AudioService {
   bool _isInBackground = false;
   bool _isMutedAll = false;
 
+  // Флаги для разблокировки звука по первому касанию в iOS Safari
+  bool _hasWebUserGesture = !kIsWeb;
+  bool _wantsBgmPlaying = false;
+
   double _musicVolume = 0.65;
   double _sfxVolume = 0.85;
   bool _isVibrationEnabled = true;
@@ -98,6 +102,10 @@ class AudioService {
               AndroidAudioFocusGainType.gainTransientMayDuck,
         ),
       );
+    } else {
+      // На Web / iOS Safari используем mediaPlayer для стабильного проигрывания .m4a и .mp3
+      await _bgmPlayer.setPlayerMode(PlayerMode.mediaPlayer);
+      await _sfxPlayer.setPlayerMode(PlayerMode.mediaPlayer);
     }
 
     await _bgmPlayer.setReleaseMode(ReleaseMode.loop);
@@ -106,7 +114,24 @@ class AudioService {
     _isInitialized = true;
   }
 
-  /// Запуск фоновой музыки (в Web вызывать после первого касания экрана)
+  /// Вызывается при первом касании экрана в Web / Safari для разблокировки звука
+  Future<void> onUserInteraction() async {
+    if (!kIsWeb) return;
+    final wasLocked = !_hasWebUserGesture;
+    _hasWebUserGesture = true;
+
+    if (wasLocked &&
+        _wantsBgmPlaying &&
+        !_isMutedAll &&
+        _musicVolume > 0.01 &&
+        !_isAdPlaying &&
+        !_isInBackground &&
+        _bgmPlayer.state != PlayerState.playing) {
+      await startBgm();
+    }
+  }
+
+  /// Запуск фоновой музыки (в Web автоматически подхватывается после первого тапа)
   Future<void> startBgm([BgmTrack? track]) async {
     if (!_isInitialized) {
       await init();
@@ -116,6 +141,8 @@ class AudioService {
       _currentTrack = track;
       await StorageService().setString('audio_track', track.name);
     }
+
+    _wantsBgmPlaying = true;
 
     if (_isMutedAll ||
         _musicVolume <= 0.01 ||
@@ -153,6 +180,11 @@ class AudioService {
       await init();
     }
 
+    // Любой вызов SFX происходит по клику пользователя — разблокируем фоновую музыку в Safari
+    if (kIsWeb && !_hasWebUserGesture) {
+      onUserInteraction();
+    }
+
     if (withHaptic && _isVibrationEnabled && !_isAdPlaying) {
       HapticFeedback.lightImpact();
     }
@@ -164,7 +196,9 @@ class AudioService {
     final normalizedPath = _normalizeAssetPath(sfxAssetPath);
 
     try {
-      await _sfxPlayer.stop();
+      if (!kIsWeb) {
+        await _sfxPlayer.stop();
+      }
       await _sfxPlayer.setVolume(_sfxVolume);
       await _sfxPlayer.play(AssetSource(normalizedPath));
     } catch (e) {
@@ -211,7 +245,11 @@ class AudioService {
     _isInBackground = false;
     if (!_isAdPlaying && !_isMutedAll && _musicVolume > 0.01) {
       await _bgmPlayer.setVolume(_musicVolume);
-      await _bgmPlayer.resume();
+      if (_bgmPlayer.state == PlayerState.paused) {
+        await _bgmPlayer.resume();
+      } else {
+        await startBgm();
+      }
     }
   }
 
@@ -226,6 +264,7 @@ class AudioService {
     await StorageService().setBool('audio_muted_all', _isMutedAll);
 
     if (_musicVolume <= 0.01) {
+      _wantsBgmPlaying = false;
       await _bgmPlayer.pause();
     } else if (!_isAdPlaying && !_isInBackground) {
       await _bgmPlayer.setVolume(_musicVolume);

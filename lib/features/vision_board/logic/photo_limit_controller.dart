@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../core/constants/game_balance.dart';
 import '../../../services/storage_service.dart';
 
 enum PhotoLimitCheckResult { allowed, slotLimitReached, redesignLimitReached }
@@ -14,10 +13,8 @@ class PhotoLimitController extends ChangeNotifier {
   /// Оставшееся количество попыток переделки композиции
   int get remainingRedesigns => _storage.remainingRedesigns;
 
-  /// Безлимитный ли статус у игрока («Творец» 499 ₽)
-  bool get isUnlimitedPlan =>
-      maxAllowedSlots >= GameBalance.slotsPhotoPack499 ||
-      remainingRedesigns >= GameBalance.redesignsPhotoPack499;
+  /// Максимальный тариф («12 личных фото» или «Эстетика Баланса 2027»)
+  bool get isUnlimitedPlan => maxAllowedSlots >= 12;
 
   /// Можно ли скрыть водяной знак при экспорте обоев
   bool get canRemoveWatermark =>
@@ -25,7 +22,6 @@ class PhotoLimitController extends ChangeNotifier {
 
   /// Проверяет, может ли игрок добавить ещё одно личное фото
   PhotoLimitCheckResult canAddPersonalPhoto(int currentPhotosCount) {
-    if (isUnlimitedPlan) return PhotoLimitCheckResult.allowed;
     if (currentPhotosCount >= maxAllowedSlots) {
       return PhotoLimitCheckResult.slotLimitReached;
     }
@@ -34,7 +30,6 @@ class PhotoLimitController extends ChangeNotifier {
 
   /// Проверяет, доступна ли переделка композиции / замена уже загруженного фото
   PhotoLimitCheckResult canRedesignBoard() {
-    if (isUnlimitedPlan) return PhotoLimitCheckResult.allowed;
     if (remainingRedesigns <= 0) {
       return PhotoLimitCheckResult.redesignLimitReached;
     }
@@ -43,7 +38,6 @@ class PhotoLimitController extends ChangeNotifier {
 
   /// Списывает 1 попытку переделки композиции (при замене фото или сбросе доски)
   Future<bool> consumeRedesignAttempt() async {
-    if (isUnlimitedPlan) return true;
     final bool ok = await _storage.consumeRedesignAttempt();
     if (ok) {
       notifyListeners();
@@ -53,26 +47,22 @@ class PhotoLimitController extends ChangeNotifier {
 
   /// Возвращает оставшееся число свободных слотов под фото
   int getRemainingPhotoSlots(int currentPhotosCount) {
-    if (isUnlimitedPlan) return 999;
     return (maxAllowedSlots - currentPhotosCount).clamp(0, 999);
   }
 
-  /// Подбирает оптимальный пакет для апгрейда в Эстетик-бутике
+  /// Подбирает актуальный пакет из Эстетик-бутика (6, 9 или 12 личных фото)
   String getRecommendedUpgradeSku() {
-    if (maxAllowedSlots < GameBalance.slotsPhotoPack99) {
-      return GameBalance.skuPhotoPack99; // «Вдохновение» (99 ₽)
+    if (maxAllowedSlots < 6) {
+      return 'photo_pack_6_79'; // Пакет «6 личных фото» (79 ₽)
     }
-    if (maxAllowedSlots < GameBalance.slotsPhotoPack249) {
-      return GameBalance.skuPhotoPack249; // «Архитектор 2027» (249 ₽)
+    if (maxAllowedSlots < 9) {
+      return 'photo_pack_9_129'; // Пакет «9 личных фото» (129 ₽)
     }
-    return GameBalance.skuPhotoPack499; // «Безлимит Творец» (499 ₽)
+    return 'photo_pack_12_199'; // Пакет «12 личных фото» (199 ₽)
   }
 
   /// Форматирует строку статуса для отображения в UI
   String formatLimitsSummary(int currentPhotosCount) {
-    if (isUnlimitedPlan) {
-      return 'Безлимит фото и переделок ✨';
-    }
     return 'Фото: $currentPhotosCount/$maxAllowedSlots • Переделок: $remainingRedesigns';
   }
 }
